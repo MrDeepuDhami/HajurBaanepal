@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>Hajur Baa - Super Admin</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js"></script>
+
+    <style>
+        :root { --primary: #2c3e50; --accent: #27ae60; --bg: #f4f6f8; --text: #2d3436; --danger: #e74c3c; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg); height: 100vh; overflow: hidden; color: var(--text); }
+        
+        /* LOGIN SCREEN */
+        #login-screen { display: flex; height: 100vh; justify-content: center; align-items: center; background: var(--primary); z-index: 9999; position: absolute; width: 100%; }
+        .login-box { background: white; padding: 40px; border-radius: 12px; text-align: center; width: 90%; max-width: 380px; box-shadow: 0 15px 30px rgba(0,0,0,0.2); }
+        .login-box h2 { color: var(--primary); margin-bottom: 20px; }
+        .login-box input { width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .login-box button { width: 100%; padding: 14px; background: var(--accent); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 10px; transition: 0.3s; }
+        .login-box button:hover { opacity: 0.9; transform: translateY(-2px); }
+        
+        /* DASHBOARD LAYOUT */
+        #dashboard-screen { display: none; height: 100vh; flex-direction: column; }
+        .navbar { height: 60px; background: white; border-bottom: 1px solid #ddd; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .main-body { flex: 1; display: flex; overflow: hidden; }
+        
+        /* SIDEBAR */
+        .sidebar { width: 250px; background: #2c3e50; display: flex; flex-direction: column; color: white; transition: 0.3s; }
+        .menu-item { padding: 18px 25px; cursor: pointer; border-bottom: 1px solid #34495e; display: flex; align-items: center; gap: 12px; font-size: 15px; transition: 0.2s; }
+        .menu-item:hover, .menu-item.active { background: var(--accent); padding-left: 30px; }
+        .menu-item i { width: 20px; text-align: center; }
+        
+        /* CONTENT AREA */
+        .content { flex: 1; background: #f4f6f8; overflow: hidden; position: relative; }
+        .section { display: none; height: 100%; flex-direction: column; }
+        .section.active { display: flex; }
+        
+        /* CARDS (Analytics) */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; padding: 30px; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: center; transition: 0.3s; }
+        .card:hover { transform: translateY(-5px); }
+        .card h3 { margin: 0; color: #7f8c8d; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+        .card h1 { margin: 15px 0 0; color: var(--primary); font-size: 42px; font-weight: 700; }
+        .icon-bg { font-size: 24px; margin-bottom: 10px; color: var(--accent); opacity: 0.8; }
+
+        /* CHAT UI */
+        .chat-layout { display: flex; height: 100%; }
+        .user-list-panel { width: 320px; background: white; border-right: 1px solid #eee; display: flex; flex-direction: column; }
+        .search-bar { padding: 15px; border-bottom: 1px solid #eee; }
+        .search-bar input { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ddd; outline: none; }
+        .users-container { flex: 1; overflow-y: auto; }
+        .user-item { padding: 15px 20px; border-bottom: 1px solid #f9f9f9; cursor: pointer; display: flex; align-items: center; gap: 15px; transition: 0.2s; }
+        .user-item:hover { background: #f0fdf4; }
+        .user-item.selected { background: #e8f5e9; border-left: 4px solid var(--accent); }
+        .avatar { width: 45px; height: 45px; background: #eceff1; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #607d8b; font-size: 18px; }
+        
+        .chat-window { flex: 1; display: flex; flex-direction: column; background: #fff; }
+        .chat-header { padding: 15px 25px; background: white; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .chat-messages { flex: 1; padding: 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background: #f0f2f5; }
+        .message { max-width: 75%; padding: 12px 18px; border-radius: 18px; font-size: 15px; line-height: 1.5; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: relative; }
+        .msg-user { align-self: flex-start; background: white; border-top-left-radius: 4px; }
+        .msg-ai { align-self: flex-end; background: #dcf8c6; border-top-right-radius: 4px; }
+        
+        /* SETTINGS & NOTICES */
+        .settings-container { padding: 30px; overflow-y: auto; height: 100%; }
+        textarea { width: 100%; padding: 15px; border-radius: 8px; border: 1px solid #ccc; font-family: monospace; font-size: 14px; line-height: 1.6; resize: vertical; box-sizing: border-box; }
+        
+        /* BUTTONS */
+        .btn-save { background: var(--accent); color: white; padding: 10px 25px; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: bold; }
+        .btn-reload { background: #95a5a6; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; }
+        .btn-delete { background: var(--danger); color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; }
+
+        /* MOBILE RESPONSIVE */
+        @media (max-width: 768px) {
+            .sidebar { display: none; position: absolute; height: 100%; z-index: 100; box-shadow: 4px 0 15px rgba(0,0,0,0.2); }
+            .sidebar.show { display: flex; }
+            .user-list-panel { width: 100%; }
+            .chat-window { display: none; position: absolute; width: 100%; height: 100%; z-index: 50; }
+            .chat-window.active { display: flex; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h2>👴 हजुरबा Admin</h2>
+            <p style="color:#666; font-size:14px; margin-bottom:20px;">Secure Access Only</p>
+            <input type="email" id="email" placeholder="Admin Email">
+            <input type="password" id="password" placeholder="Password">
+            <button onclick="login()">Login</button>
+            <p id="error-msg" style="color:#e74c3c; margin-top:15px; font-size:13px;"></p>
+        </div>
+    </div>
+
+    <div id="dashboard-screen">
+        <div class="navbar">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <i class="fas fa-bars" onclick="document.getElementById('sidebar').classList.toggle('show')" style="cursor:pointer; font-size:20px;"></i>
+                <span style="font-weight:bold; font-size:18px; color:var(--primary);">Hajur Baa Panel</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span id="admin-status" style="font-size:12px; color:#27ae60; font-weight:bold;">● Online</span>
+                <button onclick="logout()" style="background:#e74c3c; border:none; color:white; padding:6px 15px; border-radius:4px; cursor:pointer;">Logout</button>
+            </div>
+        </div>
+
+        <div class="main-body">
+            <div class="sidebar" id="sidebar">
+                <div class="menu-item active" onclick="showSection('home')"><i class="fas fa-chart-line"></i> Dashboard</div>
+                <div class="menu-item" onclick="showSection('chats')"><i class="fas fa-comments"></i> Live Chats</div>
+                <div class="menu-item" onclick="showSection('notices')"><i class="fas fa-bullhorn"></i> Notices</div>
+                <div class="menu-item" onclick="showSection('settings')"><i class="fas fa-brain"></i> AI Persona</div>
+            </div>
+
+            <div class="content">
+                
+                <div id="home" class="section active">
+                    <div class="stats-grid">
+                        <div class="card">
+                            <i class="fas fa-users icon-bg"></i>
+                            <h3>Total Chats</h3>
+                            <h1 id="total-stats">0</h1>
+                        </div>
+                        <div class="card">
+                            <i class="fas fa-calendar-day icon-bg"></i>
+                            <h3>Active Today</h3>
+                            <h1 id="daily-stats">0</h1>
+                        </div>
+                        <div class="card">
+                            <i class="fas fa-calendar-alt icon-bg"></i>
+                            <h3>Active Monthly</h3>
+                            <h1 id="monthly-stats">0</h1>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="chats" class="section">
+                    <div class="chat-layout">
+                        <div class="user-list-panel">
+                            <div class="search-bar">
+                                <input type="text" id="search" placeholder="Search user..." onkeyup="renderUserList()">
+                            </div>
+                            <div id="users-container" class="users-container">
+                                <p style="padding:20px; text-align:center; color:#999;">Loading Chats...</p>
+                            </div>
+                        </div>
+                        <div class="chat-window" id="chat-panel">
+                            <div class="chat-header">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    <button onclick="closeChat()" style="background:none; border:none; font-size:20px; cursor:pointer; color:#333; display:none;" class="back-btn-mobile">
+                                        <i class="fas fa-arrow-left"></i>
+                                    </button>
+                                    <h4 id="chat-title" style="margin:0;">Select a User</h4>
+                                </div>
+                                <button onclick="deleteConversation()" style="background:#fff; border:1px solid #e74c3c; color:#e74c3c; padding:5px 12px; border-radius:4px; cursor:pointer;">
+                                    <i class="fas fa-trash"></i> Clear Chat
+                                </button>
+                            </div>
+                            <div id="chat-messages" class="chat-messages">
+                                <div style="text-align:center; margin-top:60px; color:#bdc3c7;">
+                                    <i class="fas fa-comment-dots" style="font-size:60px; margin-bottom:15px;"></i><br>
+                                    Select a conversation to view details
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="notices" class="section">
+                    <div class="settings-container">
+                        <h3>📢 Publish New Notice</h3>
+                        <div class="card" style="text-align:left; margin-bottom:20px;">
+                            <textarea id="notice-msg" rows="3" placeholder="Write a notice for all users..."></textarea>
+                            <div style="margin-top:10px; text-align:right;">
+                                <button onclick="sendNotice()" class="btn-save">Send Notice</button>
+                            </div>
+                        </div>
+                        <h3>History</h3>
+                        <div id="notice-list"></div>
+                    </div>
+                </div>
+
+                <div id="settings" class="section">
+                    <div class="settings-container">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h3>🧠 AI System Prompt</h3>
+                            <span id="last-updated" style="font-size:12px; color:#888;"></span>
+                        </div>
+                        <div class="card" style="text-align:left; border-top: 5px solid var(--accent);">
+                            <p style="color:#666; font-size:13px; margin-bottom:10px;">
+                                यहाँ हजुरबाले कसरी बोल्ने भनेर लेख्नुहोस् (Edit)। मन नपरे Delete गर्नुहोस्।
+                            </p>
+                            <textarea id="ai-prompt-editor" rows="15" placeholder="Loading..."></textarea>
+                            
+                            <div style="margin-top:15px; display:flex; justify-content:flex-end; gap:10px;">
+                                <button onclick="deletePrompt()" class="btn-delete">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                                <button onclick="loadSystemPrompt()" class="btn-reload">
+                                    <i class="fas fa-sync"></i> Reload
+                                </button>
+                                <button onclick="savePrompt()" class="btn-save">
+                                    <i class="fas fa-save"></i> Save (Edit)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, deleteDoc, doc, serverTimestamp, writeBatch, getDoc, setDoc } 
+        from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // CONFIG (Your Config)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDwUEDQbmlztjOXvIhF8UJWbZrYYWltxbE",
+            authDomain: "hajur-baa.firebaseapp.com",
+            projectId: "hajur-baa",
+            storageBucket: "hajur-baa.firebasestorage.app",
+            messagingSenderId: "515820710810",
+            appId: "1:515820710810:web:f09f113901c63eb88d2823",
+            measurementId: "G-QKZ986RBNQ"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // DATA STORE
+        let groupedChats = {};
+        let selectedEmail = null;
+
+        // AUTH
+        onAuthStateChanged(auth, u => {
+            if(u) {
+                if(u.uid !== "QSh3fkkj6lbyfGtpswnumXWESuN2") {
+                    alert("Access Denied: You are not the Super Admin.");
+                    signOut(auth);
+                    return;
+                }
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('dashboard-screen').style.display = 'flex';
+                initDashboard();
+            } else {
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('dashboard-screen').style.display = 'none';
+            }
+        });
+
+        window.login = () => {
+            const e = document.getElementById('email').value;
+            const p = document.getElementById('password').value;
+            const btn = document.querySelector('.login-box button');
+            btn.innerHTML = "Verifying...";
+            signInWithEmailAndPassword(auth, e, p).catch(err => {
+                document.getElementById('error-msg').innerText = err.message;
+                btn.innerHTML = "Login";
+            });
+        };
+
+        window.logout = () => signOut(auth);
+
+        // DASHBOARD INIT
+        function initDashboard() {
+            // Chats Logic
+            onSnapshot(collection(db, "chats"), (snapshot) => {
+                groupedChats = {};
+                let total = 0, daily = 0, monthly = 0;
+                const now = new Date();
+                
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    total++; 
+                    let dateObj = null;
+                    if (data.createdAt) dateObj = new Date(data.createdAt.seconds * 1000);
+                    else if (data.timestamp) dateObj = new Date(data.timestamp.seconds * 1000);
+                    
+                    if (dateObj) {
+                        if (dateObj.getDate() === now.getDate() && dateObj.getMonth() === now.getMonth()) daily++;
+                        if (dateObj.getMonth() === now.getMonth()) monthly++;
+                    }
+
+                    const key = data.email || data.user || data.uid || "Guest User";
+                    if(!groupedChats[key]) groupedChats[key] = [];
+                    groupedChats[key].push({ id: docSnap.id, ...data });
+                });
+
+                document.getElementById('total-stats').innerText = total;
+                document.getElementById('daily-stats').innerText = daily || total; 
+                document.getElementById('monthly-stats').innerText = monthly || total;
+
+                renderUserList();
+                if(selectedEmail) renderChatMessages(selectedEmail);
+            });
+
+            // Notices Logic
+            onSnapshot(collection(db, "notices"), (snap) => {
+                const list = document.getElementById('notice-list');
+                list.innerHTML = "";
+                snap.forEach(docSnap => {
+                    const d = docSnap.data();
+                    list.innerHTML += `
+                        <div class="card" style="margin-bottom:15px; display:flex; justify-content:space-between; padding:15px; align-items:center;">
+                            <span>${d.message}</span>
+                            <button onclick="deleteDoc(doc(db, 'notices', '${docSnap.id}'))" style="color:#e74c3c; background:none; border:none; cursor:pointer;">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>`;
+                });
+            });
+        }
+
+        // NAVIGATION
+        window.showSection = (id) => {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            const items = document.querySelectorAll('.menu-item');
+            if(id === 'home') items[0].classList.add('active');
+            if(id === 'chats') items[1].classList.add('active');
+            if(id === 'notices') items[2].classList.add('active');
+            if(id === 'settings') {
+                items[3].classList.add('active');
+                window.loadSystemPrompt();
+            }
+            if(window.innerWidth <= 768) document.getElementById('sidebar').classList.remove('show');
+        };
+
+        // CHAT RENDER
+        window.renderUserList = () => {
+            const container = document.getElementById('users-container');
+            const search = document.getElementById('search').value.toLowerCase();
+            container.innerHTML = "";
+            const users = Object.keys(groupedChats).sort();
+
+            if(users.length === 0) {
+                container.innerHTML = "<p style='padding:20px; text-align:center; color:#999;'>No chats found.</p>";
+                return;
+            }
+
+            users.forEach(user => {
+                if(search && !user.toLowerCase().includes(search)) return;
+                const msgs = groupedChats[user];
+                const last = msgs[msgs.length-1];
+                let preview = last.message || last.text || "Message";
+                
+                const div = document.createElement('div');
+                div.className = `user-item ${selectedEmail === user ? 'selected' : ''}`;
+                div.onclick = () => {
+                    selectedEmail = user;
+                    renderUserList();
+                    document.getElementById('chat-title').innerText = user;
+                    renderChatMessages(user);
+                    if(window.innerWidth <= 768) {
+                        document.getElementById('chat-panel').classList.add('active');
+                        document.querySelector('.back-btn-mobile').style.display = 'block';
+                    }
+                };
+                div.innerHTML = `
+                    <div class="avatar"><i class="fas fa-user"></i></div>
+                    <div style="flex:1; overflow:hidden;">
+                        <h4 style="margin:0; font-size:14px; color:#2d3436;">${user}</h4>
+                        <small style="color:#95a5a6; white-space:nowrap;">${preview.substring(0,25)}...</small>
+                    </div>`;
+                container.appendChild(div);
+            });
+        };
+
+        window.renderChatMessages = (user) => {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = "";
+            const msgs = groupedChats[user] || [];
+            msgs.sort((a,b) => {
+                const ta = a.createdAt ? a.createdAt.seconds : (a.timestamp ? a.timestamp.seconds : 0);
+                const tb = b.createdAt ? b.createdAt.seconds : (b.timestamp ? b.timestamp.seconds : 0);
+                return ta - tb;
+            });
+
+            msgs.forEach(m => {
+                const raw = m.message || m.text || "";
+                const clean = DOMPurify.sanitize(raw);
+                let time = "";
+                if(m.createdAt) time = new Date(m.createdAt.seconds*1000).toLocaleTimeString();
+                else if(m.timestamp) time = new Date(m.timestamp.seconds*1000).toLocaleTimeString();
+
+                const div = document.createElement('div');
+                div.className = `message msg-user`;
+                div.innerHTML = `${clean}<div style="text-align:right; font-size:10px; color:#999; margin-top:5px;">${time}</div>`;
+                div.onclick = async () => { if(confirm("Delete message?")) await deleteDoc(doc(db, "chats", m.id)); };
+                container.appendChild(div);
+            });
+            container.scrollTop = container.scrollHeight;
+        };
+
+        window.closeChat = () => document.getElementById('chat-panel').classList.remove('active');
+
+        window.deleteConversation = async () => {
+            if(!selectedEmail) return;
+            if(confirm(`Delete ALL messages from ${selectedEmail}?`)) {
+                const batch = writeBatch(db);
+                groupedChats[selectedEmail].forEach(m => batch.delete(doc(db, "chats", m.id)));
+                await batch.commit();
+                selectedEmail = null;
+                document.getElementById('chat-title').innerText = "Select a User";
+                document.getElementById('chat-messages').innerHTML = "";
+                closeChat();
+                alert("Deleted.");
+            }
+        };
+
+        // NOTICES
+        window.sendNotice = async () => {
+            const msg = document.getElementById('notice-msg').value;
+            if(!msg.trim()) return alert("Notice cannot be empty");
+            try {
+                await addDoc(collection(db, "notices"), { message: msg, createdAt: serverTimestamp() });
+                document.getElementById('notice-msg').value = "";
+                alert("Notice Published!");
+            } catch(e) { alert(e.message); }
+        };
+
+        // --- ✅ NEW: AI SETTINGS (EDIT / DELETE / SAVE) ---
+        window.loadSystemPrompt = async () => {
+            const editor = document.getElementById('ai-prompt-editor');
+            try {
+                const d = await getDoc(doc(db, "settings", "ai_config"));
+                if(d.exists()) {
+                    editor.value = d.data().system_prompt;
+                    if(d.data().updatedAt) document.getElementById('last-updated').innerText = "Last Updated: " + new Date(d.data().updatedAt.seconds*1000).toLocaleString();
+                } else {
+                    editor.value = "तपाईं हजुरबा हो। (Default Mode)";
+                }
+            } catch(e) { console.log(e); }
+        };
+
+        // SAVE = EDIT (नयाँ कुरा लेखेर सेभ गर्नु नै एडिट हो)
+        window.savePrompt = async () => {
+            const txt = document.getElementById('ai-prompt-editor').value;
+            if(!txt) return alert("Cannot be empty");
+            try {
+                await setDoc(doc(db, "settings", "ai_config"), {
+                    system_prompt: txt,
+                    updatedAt: serverTimestamp(),
+                    updatedBy: auth.currentUser.email
+                });
+                alert("Updated & Saved!");
+                window.loadSystemPrompt();
+            } catch(e) { alert("Error: " + e.message); }
+        };
+
+        // DELETE (नयाँ थपिएको)
+        window.deletePrompt = async () => {
+            if(confirm("के तपाईं यो कस्टमाइज प्रम्प्ट डिलिट गरेर डिफल्टमा फर्कन चाहनुहुन्छ?")) {
+                try {
+                    await deleteDoc(doc(db, "settings", "ai_config"));
+                    alert("Deleted! Reverting to Default.");
+                    window.loadSystemPrompt(); // फेरि लोड गर्दा डिफल्ट आउँछ
+                } catch(e) {
+                    alert("Error deleting: " + e.message);
+                }
+            }
+        };
+
+        // Globals
+        window.deleteDoc = deleteDoc;
+        window.doc = doc;
+        window.db = db;
+    </script>
+</body>
+</html>
